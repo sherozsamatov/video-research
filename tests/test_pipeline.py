@@ -630,7 +630,7 @@ async def test_multichunk_map_reduce_analysis(tmp_path: Path) -> None:
 
 
 async def test_cli_end_to_end_run_and_resume(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from vresearch import cli
+    from vresearch import cli, pipeline
 
     monkeypatch.chdir(tmp_path)
     fake_llm = MockLLM()
@@ -683,9 +683,9 @@ async def test_cli_end_to_end_run_and_resume(tmp_path: Path, monkeypatch: pytest
         tr_file.write_text(tr.model_dump_json(), encoding="utf-8")
         return meta, tr
 
-    monkeypatch.setattr(cli, "enumerate_videos", fake_enumerate)
-    monkeypatch.setattr(cli, "fetch_metadata_and_transcript", fake_fetch)
-    monkeypatch.setattr(cli, "LLMClient", lambda settings: fake_llm)
+    monkeypatch.setattr(pipeline, "enumerate_videos", fake_enumerate)
+    monkeypatch.setattr(pipeline, "fetch_metadata_and_transcript", fake_fetch)
+    monkeypatch.setattr(pipeline, "LLMClient", lambda settings: fake_llm)
 
     parser = cli.build_parser()
     args = parser.parse_args(
@@ -706,5 +706,30 @@ async def test_cli_end_to_end_run_and_resume(tmp_path: Path, monkeypatch: pytest
     assert fetch_counter["count"] == 1
     assert len(fake_llm.calls) == first_llm_calls + 1  # Only Pass 2 synthesis runs on command
 
-    # Verify status command succeeds cleanly
+    # Verify status & web-ready batch listing in SQLite
+    async with StateDB(tmp_path / "data" / "state.db") as db:
+        batches = await db.list_batches()
+        assert len(batches) == 1
+        assert batches[0]["name"] == "cli_batch"
+        assert batches[0]["analyzed_videos"] == 1
+
     await cli._async_dispatch(parser.parse_args(["status", "cli_batch"]))
+
+    # Verify pipeline progress callback emits structured events for Web UI streaming
+    events: list[pipeline.PipelineEvent] = []
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        obsidian_vault_path=tmp_path / "vault",
+        pdf_output_dir=tmp_path / "pdfs",
+    )
+    async with StateDB(settings.db_path) as db:
+        summary = await pipeline.run_full_pipeline(
+            ["https://youtube.com/playlist?list=PLtest"],
+            "cli_batch",
+            settings,
+            db,
+            on_progress=events.append,
+        )
+    assert summary.analyzed_count == 1
+    assert any(e.stage == "discover" for e in events)
+    assert any(e.stage == "synthesize" for e in events)

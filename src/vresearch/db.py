@@ -255,6 +255,30 @@ class StateDB:
         rows = await cursor.fetchall()
         return [dict(r) for r in rows]
 
+    async def list_batches(self) -> list[dict[str, Any]]:
+        """List all batches with video counts and latest synthesis info for CLI/Web UI."""
+        cursor = await self.conn.execute(
+            """
+            SELECT b.name,
+                   b.source,
+                   b.created_at,
+                   b.updated_at,
+                   COUNT(bv.video_id) AS total_videos,
+                   SUM(CASE WHEN v.status = 'analyzed' THEN 1 ELSE 0 END) AS analyzed_videos,
+                   SUM(CASE WHEN v.status = 'failed' THEN 1 ELSE 0 END) AS failed_videos,
+                   s.report_path AS synthesis_path,
+                   s.generated_at AS synthesized_at
+            FROM batches b
+            LEFT JOIN batch_videos bv ON b.name = bv.batch_name
+            LEFT JOIN videos v ON bv.video_id = v.video_id
+            LEFT JOIN syntheses s ON b.name = s.batch_name
+            GROUP BY b.name
+            ORDER BY b.updated_at DESC
+            """
+        )
+        rows = await cursor.fetchall()
+        return [dict(r) for r in rows]
+
     async def get_groq_audio_seconds_today(self) -> int:
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         cursor = await self.conn.execute(
