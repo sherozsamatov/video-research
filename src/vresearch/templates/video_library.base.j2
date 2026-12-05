@@ -1,0 +1,53 @@
+filters:
+  and:
+    - file.inFolder("20 - Videos")
+    - type == "youtube-video"
+properties:
+  channel:
+    displayName: "Creator / Channel"
+  playlist:
+    displayName: "Playlist / Batch"
+  duration_min:
+    displayName: "Minutes"
+  review_status:
+    displayName: "Review Status"
+  risk_flags:
+    displayName: "Risk Flags"
+  upload_date:
+    displayName: "Published"
+views:
+  - type: table
+    name: "All Video Notes"
+    order:
+      - file.name
+      - channel
+      - playlist
+      - review_status
+      - duration_min
+      - risk_flags
+      - upload_date
+  - type: kanban
+    name: "Review Pipeline"
+    groupBy:
+      property: note.review_status
+      direction: ASC
+    groupOrder:
+      - unreviewed
+      - reviewing
+      - actioned
+      - archived
+      - null
+    order:
+      - file.name
+      - channel
+      - duration_min
+      - risk_flags
+  - type: table
+    name: "High-Caution Videos"
+    filters:
+      - "risk_flags > 0"
+    order:
+      - file.name
+      - channel
+      - risk_flags
+      - review_status

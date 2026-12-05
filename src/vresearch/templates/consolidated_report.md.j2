@@ -1,0 +1,108 @@
+{{ frontmatter_yaml }}# Consolidated Research Report: {{ report.batch_name }}
+
+> [!abstract]- Synthesis Metadata
+> - **Videos Synthesized:** {{ report.video_count }}
+> - **Model Used:** `{{ report.model_used }}`
+> - **Generated:** {{ report.generated_at[:10] }}
+> - **Dashboard:** [[Video Research Library.base|Open Library Table & Kanban]]
+
+> [!summary] Executive Overview
+> {{ report.executive_overview | replace("\n", "\n> ") }}
+
+## Recurring Themes & Consensus Findings
+
+{% for theme in report.recurring_themes %}
+### {{ theme.theme }} ({{ theme.frequency_count }} videos)
+
+{{ theme.summary }}
+
+{% for tk in theme.key_takeaways %}
+- {{ tk }}
+{% endfor %}
+{% if theme.citations %}
+- **Sources:** {% for c in theme.citations %}{{ format_citation(c) }}{% if not loop.last %}; {% endif %}{% endfor %}
+{% endif %}
+
+{% endfor %}
+## Creator Agreements & Contradictions
+
+{% if report.agreements_and_contradictions %}
+| Topic | Position A | Position B | Synthesis Assessment |
+| :--- | :--- | :--- | :--- |
+{% for item in report.agreements_and_contradictions %}
+| **{{ item.topic | replace("|", "\\|") }}** | {{ item.position_a | replace("|", "\\|") }} ({% for c in item.position_a_citations %}{{ format_citation(c) }}{% if not loop.last %}, {% endif %}{% endfor %}) | {{ item.position_b | replace("|", "\\|") }} ({% for c in item.position_b_citations %}{{ format_citation(c) }}{% if not loop.last %}, {% endif %}{% endfor %}) | {{ item.synthesis_assessment | replace("|", "\\|") }} |
+{% endfor %}
+{% else %}
+- No direct contradictions identified across this batch.
+{% endif %}
+
+## Complementary Strategies
+
+{% for comp in report.complementary_strategies %}
+### {{ comp.title }}
+
+{{ comp.description }}
+
+{% if comp.combined_components %}
+- **Combined Pieces:** {{ comp.combined_components | join(" + ") }}
+{% endif %}
+{% if comp.citations %}
+- **Sources:** {% for c in comp.citations %}{{ format_citation(c) }}{% if not loop.last %}; {% endif %}{% endfor %}
+{% endif %}
+
+{% endfor %}
+## High-Signal Minority Insights (1–2 Videos Only)
+
+> [!tip] Rare Tactics & Edge Insights Preserved From Being Averaged Out
+{% for gem in report.hidden_gem_minority_insights %}
+> - **{{ gem.insight }}** — {{ gem.why_valuable }}{% if gem.caveats %} *(Caveat: {{ gem.caveats }})*{% endif %}{% if gem.citations %} ({% for c in gem.citations %}{{ format_citation(c) }}{% if not loop.last %}; {% endif %}{% endfor %}){% endif %}
+{% endfor %}
+
+## Master Tools & Platforms Directory
+
+| Canonical Tool | Category | Mentions | Summary | Sources |
+| :--- | :--- | :--- | :--- | :--- |
+{% for tool in report.master_tool_directory %}
+| {{ format_tool_link(tool.canonical_name) }} | {{ tool.category }} | {{ tool.mentioned_count }} | {{ tool.summary | replace("|", "\\|") }} | {% for c in tool.citations[:4] %}{{ format_citation(c) }}{% if not loop.last %}; {% endif %}{% endfor %} |
+{% endfor %}
+
+## Consolidated Actionable Playbooks
+
+{% for pb in report.consolidated_playbooks %}
+### {{ pb.title }}
+
+**Goal:** {{ pb.goal }}
+
+{% for step in pb.merged_steps %}
+{{ loop.index }}. {{ step }}
+{% endfor %}
+{% if pb.caveats %}
+- **Caveats:** {{ pb.caveats | join("; ") }}
+{% endif %}
+{% if pb.citations %}
+- **Sources:** {% for c in pb.citations %}{{ format_citation(c) }}{% if not loop.last %}; {% endif %}{% endfor %}
+{% endif %}
+
+{% endfor %}
+## Outdated Information, Red Flags & Questionable Patterns
+
+{% for risk in report.outdated_or_questionable_patterns %}
+> [!warning] [{{ risk.severity | upper }} | {{ risk.kind }}] {{ risk.issue }}
+> {{ risk.explanation | replace("\n", "\n> ") }}
+
+{% endfor %}
+
+## Recommended Next Steps for Business Planning
+
+{% for step in report.recommended_next_steps %}
+- [ ] {{ step }}
+{% endfor %}
+
+## Included Videos
+
+{% for vlink in included_video_links %}
+- {{ vlink }}
+{% endfor %}
+
+---
+{{ user_notes_block }}

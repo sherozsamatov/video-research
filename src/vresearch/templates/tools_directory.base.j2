@@ -1,0 +1,16 @@
+filters:
+  and:
+    - file.inFolder("30 - Tools & Platforms")
+    - type == "tool-hub"
+properties:
+  category:
+    displayName: "Category"
+  mentioned_count:
+    displayName: "Video Mentions"
+views:
+  - type: table
+    name: "Tools & Platforms"
+    order:
+      - file.name
+      - category
+      - mentioned_count

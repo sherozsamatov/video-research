@@ -1,0 +1,122 @@
+{{ frontmatter_yaml }}# {{ report.title }}
+
+> [!abstract]- Video Metadata & Provenance
+> - **Channel:** {{ report.channel }}{% if report.channel_url %} ([Channel]({{ report.channel_url }})){% endif %}
+> - **Watch:** [Open on YouTube]({{ report.url }})
+> - **Duration:** {{ duration_formatted }} | **Published:** {{ report.upload_date or "Unknown" }}
+> - **Transcript:** `{{ report.transcript_source }}` (`{{ report.language_original }}`){% if transcript_link %} | {{ transcript_link }}{% endif %}
+> - **Analyzed By:** `{{ report.model_used }}` on {{ report.analyzed_at[:10] }}
+{% if report.playlist_name %}> - **Playlist / Batch:** {{ report.playlist_name }}{% endif %}
+
+> [!summary] Executive Summary
+> {{ report.executive_summary | replace("\n", "\n> ") }}
+
+## Main Ideas & Key Takeaways
+
+{% for idea in report.main_ideas %}
+- {{ idea }}
+{% endfor %}
+
+## Detailed Topic Breakdown
+
+{% for sec in report.topic_breakdown %}
+### {{ sec.topic }} ([{{ format_ts(sec.timestamp_sec) }}]({{ ts_url(report.video_id, sec.timestamp_sec) }}))
+
+{{ sec.summary }}
+
+{% if sec.key_points %}
+{% for pt in sec.key_points %}
+- {{ pt }}
+{% endfor %}
+{% endif %}
+
+{% endfor %}
+{% if report.playbooks %}
+## Step-by-Step Instructions & Workflows
+
+{% for pb in report.playbooks %}
+### {{ pb.title }} ([{{ format_ts(pb.timestamp_sec) }}]({{ ts_url(report.video_id, pb.timestamp_sec) }}))
+
+**Goal:** {{ pb.goal }}
+
+{% if pb.prerequisites %}
+**Prerequisites:**
+{% for pre in pb.prerequisites %}
+- {{ pre }}
+{% endfor %}
+{% endif %}
+
+{% for step in pb.steps %}
+{{ loop.index }}. {{ step }}
+{% endfor %}
+
+{% endfor %}
+{% endif %}
+{% if report.tools_and_resources %}
+## Tools, Platforms, Websites & Resources
+
+| Tool / Resource | Category | Purpose | Pricing / Cost Mention | Timestamp | Verified |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+{% for tool in report.tools_and_resources %}
+| {{ format_tool_cell(tool.name) }} | {{ tool.category }} | {{ tool.purpose | replace("|", "\\|") }} | {{ (tool.pricing_note or "Not stated") | replace("|", "\\|") }} | [{{ format_ts(tool.timestamp_sec) }}]({{ ts_url(report.video_id, tool.timestamp_sec) }}) | {{ "Yes" if tool.verified_in_source else "Check" }} |
+{% endfor %}
+
+{% endif %}
+{% if report.case_studies %}
+## Examples & Case Studies
+
+{% for cs in report.case_studies %}
+- **{{ cs.title }}** (*{{ cs.context_type }}*, [{{ format_ts(cs.timestamp_sec) }}]({{ ts_url(report.video_id, cs.timestamp_sec) }})): **Subject:** {{ cs.subject }}. **Outcome:** {{ cs.outcome }}{% if cs.key_numbers %} (Metrics: {{ cs.key_numbers | join(", ") }}){% endif %}.
+{% endfor %}
+
+{% endif %}
+{% if report.claims_and_evidence %}
+## Epistemic Audit: Facts vs. Experiences vs. Opinions
+
+| Category | Claim / Observation | Verbatim Anchor | Timestamp |
+| :--- | :--- | :--- | :--- |
+{% for cl in report.claims_and_evidence %}
+| `{{ cl.category }}` | {{ cl.claim | replace("|", "\\|") }} | {{ (cl.evidence_quote or "-") | replace("|", "\\|") }} | [{{ format_ts(cl.timestamp_sec) }}]({{ ts_url(report.video_id, cl.timestamp_sec) }}) |
+{% endfor %}
+
+{% endif %}
+{% if report.important_timestamps %}
+## Important Timestamps
+
+{% for ts in report.important_timestamps %}
+- **[{{ format_ts(ts.timestamp_sec) }}]({{ ts_url(report.video_id, ts.timestamp_sec) }}) — {{ ts.label }}:** {{ ts.description }}
+{% endfor %}
+
+{% endif %}
+## Potential Limitations, Risks & Questionable Claims
+
+{% if report.limitations_and_risks %}
+{% for risk in report.limitations_and_risks %}
+> [!warning] [{{ risk.severity | upper }} | {{ risk.kind }}] {{ risk.issue }}{% if risk.timestamp_sec is not none %} ([{{ format_ts(risk.timestamp_sec) }}]({{ ts_url(report.video_id, risk.timestamp_sec) }})){% endif %}
+> {{ risk.explanation | replace("\n", "\n> ") }}
+
+{% endfor %}
+{% else %}
+- No major questionable claims or risks flagged in automated audit.
+{% endif %}
+{% if report.verification_warnings %}
+
+> [!caution]- Automated Verifier Notes
+{% for w in report.verification_warnings %}
+> - {{ w }}
+{% endfor %}
+{% endif %}
+
+## Practical Lessons & Actionable Takeaways
+
+> [!tip] Actionable Takeaways
+{% for act in report.actionable_takeaways %}
+> - [ ] {{ act }}
+{% endfor %}
+
+{% if topic_links %}
+**Related Topic Hubs:** {{ topic_links | join(" · ") }}
+{% endif %}
+
+---
+{{ user_notes_block }}

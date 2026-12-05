@@ -1,0 +1,20 @@
+{{ frontmatter_yaml }}# Topic MOC: {{ topic_name }}
+
+> [!info] Map of Content
+> Automatically maintained topic hub linking **{{ videos | length }}** analyzed video notes covering **{{ topic_name }}**.
+
+## Videos Covering {{ topic_name }}
+
+{% for item in videos %}
+- {{ item.wiki_link }} — *{{ item.channel }}* ({{ item.duration }})
+  - {{ item.summary_one_liner }}
+{% endfor %}
+
+{% if related_tools %}
+## Frequently Paired Tools
+
+{{ related_tools | join(" · ") }}
+{% endif %}
+
+---
+{{ user_notes_block }}

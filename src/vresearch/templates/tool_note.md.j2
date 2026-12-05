@@ -1,0 +1,21 @@
+{{ frontmatter_yaml }}# Tool Hub: {{ tool_name }}
+
+> [!info] Canonical Tool / Platform Entry
+> Mentioned across **{{ mentions | length }}** researched videos. Category: **{{ category }}**.
+
+{% if summary %}
+{{ summary }}
+{% endif %}
+
+{% if aliases %}
+**Known Aliases:** {{ aliases | join(", ") }}
+{% endif %}
+
+## Video Contexts & Timestamps
+
+{% for m in mentions %}
+- {{ m.video_link }} ([{{ m.timestamp_label }}]({{ m.timestamp_url }})) — {{ m.purpose }}{% if m.pricing_note %} *(Pricing: {{ m.pricing_note }})*{% endif %}
+{% endfor %}
+
+---
+{{ user_notes_block }}
