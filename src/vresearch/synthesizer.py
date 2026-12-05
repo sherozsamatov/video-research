@@ -151,7 +151,7 @@ async def synthesize_batch(
         )
     else:
         # Hierarchical two-stage synthesis for large (100-500+) video collections
-        cluster_limit = max(30_000, int(settings.synthesis_single_pass_token_limit * 0.7))
+        cluster_limit = max(100, int(settings.synthesis_single_pass_token_limit * 0.7))
         groups = _partition_digests_by_tokens(digests, cluster_limit)
         sub_analyses: list[dict] = []
         last_model = settings.synthesis_model

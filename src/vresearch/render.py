@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import html
+import os
 import re
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from markdown_it import MarkdownIt
-from playwright.async_api import async_playwright
+from playwright.async_api import Browser, Playwright, async_playwright
 
 
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
@@ -93,6 +94,54 @@ def obsidian_markdown_to_html(md_text: str, doc_title: str) -> str:
     return tmpl.render(doc_title=doc_title, body_html=body_html)
 
 
+def _find_cached_chromium_executables() -> list[Path]:
+    """Locate any already-downloaded Playwright Chromium/headless-shell binaries."""
+    roots: list[Path] = []
+    local_app = os.environ.get("LOCALAPPDATA")
+    if local_app:
+        roots.append(Path(local_app) / "ms-playwright")
+    roots.append(Path.home() / ".cache" / "ms-playwright")
+
+    candidates: list[Path] = []
+    for root in roots:
+        if not root.exists():
+            continue
+        for pattern in (
+            "chromium_headless_shell-*/chrome-headless-shell-*/chrome-headless-shell*",
+            "chromium-*/chrome-*/chrome*",
+        ):
+            for match in sorted(root.glob(pattern), reverse=True):
+                if match.is_file() and match.name in {
+                    "chrome-headless-shell.exe",
+                    "chrome-headless-shell",
+                    "chrome.exe",
+                    "chrome",
+                }:
+                    candidates.append(match)
+    return candidates
+
+
+async def _launch_chromium(p: Playwright) -> Browser:
+    """Launch Playwright Chromium, falling back to cached revisions or Edge/Chrome."""
+    try:
+        return await p.chromium.launch()
+    except Exception as primary_exc:
+        for exe in _find_cached_chromium_executables():
+            try:
+                return await p.chromium.launch(executable_path=str(exe))
+            except Exception:
+                continue
+        for channel in ("msedge", "chrome"):
+            try:
+                return await p.chromium.launch(channel=channel)
+            except Exception:
+                continue
+        raise RuntimeError(
+            f"Could not launch Chromium for PDF export ({primary_exc}). "
+            "Run `.venv\\Scripts\\playwright.exe install chromium`."
+        ) from primary_exc
+
+
 async def export_markdown_files_to_pdf(
     pairs: list[tuple[Path, Path]],
 ) -> list[Path]:
@@ -102,7 +151,7 @@ async def export_markdown_files_to_pdf(
 
     generated: list[Path] = []
     async with async_playwright() as p:
-        browser = await p.chromium.launch()
+        browser = await _launch_chromium(p)
         try:
             page = await browser.new_page()
             for md_path, pdf_path in pairs:

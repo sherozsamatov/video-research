@@ -285,6 +285,8 @@ def write_vault_knowledge_base(
 
         rep_canon_tools: list[str] = []
         for t in rep.tools_and_resources:
+            if not t.verified_in_source:
+                continue
             canon = alias_to_canon.get(t.name.strip().lower(), t.name.strip())
             if not canon:
                 continue

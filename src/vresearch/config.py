@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     single_pass_token_limit: int = Field(default=25_000, ge=2000)
     chunk_target_tokens: int = Field(default=12_000, ge=1000)
     chunk_overlap_seconds: int = Field(default=300, ge=30)
-    synthesis_single_pass_token_limit: int = Field(default=250_000, ge=10_000)
+    synthesis_single_pass_token_limit: int = Field(default=250_000, ge=100)
 
     # Audio Transcription Fallback
     groq_whisper_daily_seconds_limit: int = Field(default=28_800, ge=0)

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import TypeVar
 
-import fitz
+import pymupdf
 import pytest
 import yaml
 from pydantic import BaseModel
@@ -445,7 +445,7 @@ async def test_db_analyze_synthesize_vault_and_pdf(tmp_path: Path) -> None:
         single_pass_token_limit=2000,
         chunk_target_tokens=1000,
         chunk_overlap_seconds=120,
-        synthesis_single_pass_token_limit=2000,  # Triggers hierarchical synthesis
+        synthesis_single_pass_token_limit=500,  # Triggers hierarchical synthesis across 2 videos
     )
     settings.ensure_directories()
 
@@ -503,12 +503,25 @@ async def test_db_analyze_synthesize_vault_and_pdf(tmp_path: Path) -> None:
         ],
     )
     rep2 = await analyze_video(meta2, tr2, mock_llm, settings)
+    rep2.tools_and_resources = [
+        t for t in rep2.tools_and_resources if t.name != "UnmentionedPhantomTool"
+    ]
     rep2.tools_and_resources.append(
         ToolResource(
             name="GoHighLevel",
             category="CRM",
             purpose="SMS automation",
             timestamp_sec=40,
+            verified_in_source=True,
+        )
+    )
+    rep2.tools_and_resources.append(
+        ToolResource(
+            name="SingleVideoTool",
+            category="Analytics",
+            purpose="Only mentioned once",
+            timestamp_sec=45,
+            verified_in_source=True,
         )
     )
     # Give rep2 one unique 1-video topic to verify anti-stub threshold
@@ -542,6 +555,7 @@ async def test_db_analyze_synthesize_vault_and_pdf(tmp_path: Path) -> None:
     assert (settings.obsidian_vault_path / "30 - Tools & Platforms" / "GoHighLevel.md").exists()
     assert (settings.obsidian_vault_path / "30 - Tools & Platforms" / "Shopify.md").exists()
     assert not (settings.obsidian_vault_path / "30 - Tools & Platforms" / "UnmentionedPhantomTool.md").exists()
+    assert not (settings.obsidian_vault_path / "30 - Tools & Platforms" / "SingleVideoTool.md").exists()
     assert (settings.obsidian_vault_path / "10 - Synthesis & MOCs" / "Topics" / "E-Commerce MOC.md").exists()
     assert not (settings.obsidian_vault_path / "10 - Synthesis & MOCs" / "Topics" / "OneOffRareTopic MOC.md").exists()
 
@@ -559,7 +573,11 @@ async def test_db_analyze_synthesize_vault_and_pdf(tmp_path: Path) -> None:
     assert "[!warning]" not in html_out
     assert "[[" not in html_out
 
-    # Verify real PDF export via Playwright Chromium + PyMuPDF inspection
+    # Verify hierarchical 2-stage synthesis actually ran (2 cluster calls + 1 master merge)
+    synth_calls = [c for c in mock_llm.calls if c[0] == "LLMConsolidatedAnalysis"]
+    assert len(synth_calls) == 3
+
+    # Verify PDF export via Playwright Chromium + PyMuPDF inspection
     pdf_video = settings.pdf_output_dir / "video1.pdf"
     pdf_cons = settings.pdf_output_dir / "consolidated.pdf"
     generated = await export_markdown_files_to_pdf(
@@ -568,9 +586,125 @@ async def test_db_analyze_synthesize_vault_and_pdf(tmp_path: Path) -> None:
     assert len(generated) == 2
     for pdf_file in generated:
         assert pdf_file.exists() and pdf_file.stat().st_size > 1000
-        doc = fitz.open(str(pdf_file))
+        doc = pymupdf.open(str(pdf_file))
         assert doc.page_count >= 1
         extracted_text = "\n".join(page.get_text() for page in doc)
         doc.close()
         assert "[!warning]" not in extracted_text
         assert "[[" not in extracted_text
+
+
+async def test_multichunk_map_reduce_analysis(tmp_path: Path) -> None:
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        obsidian_vault_path=tmp_path / "vault",
+        pdf_output_dir=tmp_path / "pdfs",
+        single_pass_token_limit=2000,
+        chunk_target_tokens=1000,
+        chunk_overlap_seconds=300,
+    )
+    settings.ensure_directories()
+    mock_llm = MockLLM()
+    segments = [
+        TranscriptSegment(
+            start_sec=float(i * 30),
+            duration_sec=28.0,
+            text=" ".join([f"Shopify segment{i}"] * 35),
+        )
+        for i in range(70)
+    ]
+    meta = VideoMetadata(
+        video_id="chunked0001",
+        url="https://www.youtube.com/watch?v=chunked0001",
+        title="Long Chunked Video",
+        channel="Channel C",
+        duration_sec=2100,
+    )
+    tr = TranscriptResult(video_id="chunked0001", source="yt-dlp-manual", segments=segments)
+    report = await analyze_video(meta, tr, mock_llm, settings)
+    chunk_calls = [c for c in mock_llm.calls if c[0] == "LLMChunkExtraction"]
+    merge_calls = [c for c in mock_llm.calls if c[0] == "LLMVideoAnalysis"]
+    assert len(chunk_calls) >= 2
+    assert len(merge_calls) == 1
+    assert report.video_id == "chunked0001"
+
+
+async def test_cli_end_to_end_run_and_resume(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from vresearch import cli
+
+    monkeypatch.chdir(tmp_path)
+    fake_llm = MockLLM()
+
+    async def fake_enumerate(sources: list[str], settings: Settings) -> list[dict]:
+        return [
+            {
+                "video_id": "vid00000001",
+                "url": "https://www.youtube.com/watch?v=vid00000001",
+                "title": "Video One",
+                "channel": "Channel A",
+                "duration_sec": 120,
+            }
+        ]
+
+    fetch_counter = {"count": 0}
+
+    async def fake_fetch(
+        video_id: str,
+        url: str,
+        settings: Settings,
+        playlist_id: str | None = None,
+        playlist_title: str | None = None,
+        force_refresh: bool = False,
+    ) -> tuple[VideoMetadata, TranscriptResult]:
+        fetch_counter["count"] += 1
+        meta = VideoMetadata(
+            video_id=video_id,
+            url=url,
+            title="Video One",
+            channel="Channel A",
+            duration_sec=120,
+            upload_date="2026-11-01",
+            playlist_title=playlist_title,
+        )
+        tr = TranscriptResult(
+            video_id=video_id,
+            source="yt-dlp-manual",
+            segments=[
+                TranscriptSegment(
+                    start_sec=30.0,
+                    duration_sec=15.0,
+                    text="Use Shopify and GHL for automated follow-ups.",
+                )
+            ],
+            content_hash="hash_vid1",
+        )
+        tr_file = settings.cache_dir / video_id / "transcript.json"
+        tr_file.parent.mkdir(parents=True, exist_ok=True)
+        tr_file.write_text(tr.model_dump_json(), encoding="utf-8")
+        return meta, tr
+
+    monkeypatch.setattr(cli, "enumerate_videos", fake_enumerate)
+    monkeypatch.setattr(cli, "fetch_metadata_and_transcript", fake_fetch)
+    monkeypatch.setattr(cli, "LLMClient", lambda settings: fake_llm)
+
+    parser = cli.build_parser()
+    args = parser.parse_args(
+        ["run", "https://youtube.com/playlist?list=PLtest", "--name", "cli_batch", "--pdf"]
+    )
+    await cli._async_dispatch(args)
+
+    assert fetch_counter["count"] == 1
+    first_llm_calls = len(fake_llm.calls)
+    assert first_llm_calls == 2  # Pass 1 video + Pass 2 synthesis
+    assert (tmp_path / "vault" / "00 - Dashboards" / "Video Research Library.base").exists()
+    assert (tmp_path / "output" / "pdfs" / "cli_batch - Consolidated Report.pdf").exists()
+
+    # Re-run without --force: cached transcript and Pass 1 analysis must be skipped
+    await cli._async_dispatch(
+        parser.parse_args(["run", "https://youtube.com/playlist?list=PLtest", "--name", "cli_batch"])
+    )
+    assert fetch_counter["count"] == 1
+    assert len(fake_llm.calls) == first_llm_calls + 1  # Only Pass 2 synthesis runs on command
+
+    # Verify status command succeeds cleanly
+    await cli._async_dispatch(parser.parse_args(["status", "cli_batch"]))
