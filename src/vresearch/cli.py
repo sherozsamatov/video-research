@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import webbrowser
 from pathlib import Path
 
+import uvicorn
 from rich.console import Console
 from rich.table import Table
 
@@ -181,12 +183,29 @@ def build_parser() -> argparse.ArgumentParser:
     p_stat.add_argument("name", help="Batch name.")
     p_stat.add_argument("--vault", default=None, help="Override Obsidian vault path.")
 
+    p_web = sub.add_parser("web", help="Launch the local vresearch Studio Web UI.")
+    p_web.add_argument("--host", default="127.0.0.1", help="Bind host (default 127.0.0.1).")
+    p_web.add_argument("--port", type=int, default=8000, help="Bind port (default 8000).")
+    p_web.add_argument("--vault", default=None, help="Override Obsidian vault path.")
+    p_web.add_argument("--open", action="store_true", help="Open browser automatically.")
+
     return parser
 
 
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+    if args.command == "web":
+        from vresearch.web import create_app
+
+        settings = _apply_overrides(Settings(), vault=args.vault)
+        app = create_app(settings)
+        url = f"http://{args.host}:{args.port}"
+        console.print(f"[green]Starting vresearch Studio at {url}[/green]")
+        if args.open:
+            webbrowser.open(url)
+        uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+        return
     asyncio.run(_async_dispatch(args))
 
 

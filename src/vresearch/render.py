@@ -26,16 +26,25 @@ def _strip_frontmatter(md_text: str) -> str:
     return md_text
 
 
-def _replace_wikilinks(text: str) -> str:
+def _replace_wikilinks(text: str, interactive: bool = False) -> str:
     def _sub(match: re.Match[str]) -> str:
         target = match.group(1).strip()
         alias = match.group(2).strip() if match.group(2) else target
+        if interactive:
+            return (
+                f'<a href="#" class="wikilink" data-wikilink="{html.escape(target)}">'
+                f"{html.escape(alias)}</a>"
+            )
         return f'<span class="wikilink">{html.escape(alias)}</span>'
 
     return _WIKILINK_RE.sub(_sub, text)
 
 
-def _convert_obsidian_callouts(md_text: str, md_engine: MarkdownIt) -> str:
+def _convert_obsidian_callouts(
+    md_text: str,
+    md_engine: MarkdownIt,
+    interactive_wikilinks: bool = False,
+) -> str:
     """Convert Obsidian `> [!type] title` blocks into styled HTML callout divs."""
     lines = md_text.splitlines()
     out_lines: list[str] = []
@@ -62,9 +71,9 @@ def _convert_obsidian_callouts(md_text: str, md_engine: MarkdownIt) -> str:
 
         inner_md = "\n".join(body_lines)
         inner_md = inner_md.replace("- [ ] ", "- &#9744; ").replace("- [x] ", "- &#9745; ")
-        inner_md = _replace_wikilinks(inner_md)
+        inner_md = _replace_wikilinks(inner_md, interactive=interactive_wikilinks)
         body_html = md_engine.render(inner_md)
-        title_html = _replace_wikilinks(html.escape(title))
+        title_html = _replace_wikilinks(html.escape(title), interactive=interactive_wikilinks)
         callout_html = (
             f'<div class="callout callout-{html.escape(ctype)}">'
             f'<div class="callout-title">{title_html}</div>'
@@ -76,15 +85,23 @@ def _convert_obsidian_callouts(md_text: str, md_engine: MarkdownIt) -> str:
     return "\n".join(out_lines)
 
 
-def obsidian_markdown_to_html(md_text: str, doc_title: str) -> str:
-    """Preprocess Obsidian Markdown (frontmatter, callouts, wiki-links) into print HTML."""
+def obsidian_markdown_to_body_html(
+    md_text: str,
+    interactive_wikilinks: bool = False,
+) -> str:
+    """Render Obsidian Markdown (excluding YAML frontmatter) into an HTML fragment."""
     md_engine = MarkdownIt("commonmark", {"html": True, "linkify": True}).enable("table")
     body = _strip_frontmatter(md_text)
     body = _HTML_COMMENT_RE.sub("", body)
-    body = _convert_obsidian_callouts(body, md_engine)
+    body = _convert_obsidian_callouts(body, md_engine, interactive_wikilinks=interactive_wikilinks)
     body = body.replace("- [ ] ", "- &#9744; ").replace("- [x] ", "- &#9745; ")
-    body = _replace_wikilinks(body)
-    body_html = md_engine.render(body)
+    body = _replace_wikilinks(body, interactive=interactive_wikilinks)
+    return md_engine.render(body)
+
+
+def obsidian_markdown_to_html(md_text: str, doc_title: str) -> str:
+    """Preprocess Obsidian Markdown (frontmatter, callouts, wiki-links) into print HTML."""
+    body_html = obsidian_markdown_to_body_html(md_text, interactive_wikilinks=False)
 
     env = Environment(
         loader=FileSystemLoader(str(_TEMPLATES_DIR)),

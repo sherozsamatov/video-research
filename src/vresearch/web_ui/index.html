@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>vresearch Studio — YouTube Knowledge Base</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-2: #1e293b;
+    --border: #273549;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    height: 54px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .brand span.badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.18);
+    color: #60a5fa;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pill {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .pill.on {
+    border-color: rgba(16, 185, 129, 0.4);
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.1);
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 7px 13px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #293548; }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.primary:hover { background: var(--accent-hover); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  aside {
+    width: 310px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex-shrink: 0;
+  }
+  .aside-section {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .aside-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .list-scroll {
+    overflow-y: auto;
+    flex: 1;
+    padding: 8px 12px;
+  }
+  .nav-item {
+    padding: 8px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 13px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-item:hover { background: var(--surface-2); }
+  .nav-item.active {
+    background: rgba(59, 130, 246, 0.2);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+  }
+  .nav-item .sub { font-size: 11px; color: var(--muted); }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .tab {
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: var(--surface-2);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab.active { background: var(--accent); color: #fff; }
+  input[type="text"], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 32px;
+    min-width: 0;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(110px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+  .stat-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  label.field { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .checkboxes { display: flex; gap: 18px; margin: 12px 0; font-size: 13px; color: var(--text); }
+  .log-box {
+    background: #060a14;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 12px;
+    max-height: 300px;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+  .log-line.info { color: #93c5fd; }
+  .log-line.success { color: #6ee7b7; }
+  .log-line.warning { color: #fcd34d; }
+  .log-line.error { color: #fca5a5; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 9px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+  .status-chip {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .status-analyzed { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+  .status-transcribed { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+  .status-discovered { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; }
+  .status-failed { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+  /* Note Reader styling */
+  .note-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .note-body { line-height: 1.62; font-size: 14.5px; }
+  .note-body h1 { font-size: 23px; margin-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .note-body h2 { font-size: 18px; color: #93c5fd; margin-top: 24px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  .note-body h3 { font-size: 15px; color: #cbd5e1; margin-top: 16px; }
+  .note-body a { color: #60a5fa; text-decoration: none; }
+  .note-body a:hover { text-decoration: underline; }
+  .note-body code { background: var(--surface-2); padding: 2px 5px; border-radius: 4px; font-size: 12.5px; }
+  .note-body .callout {
+    border-left: 4px solid var(--accent);
+    background: rgba(59, 130, 246, 0.08);
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 12px 0;
+  }
+  .note-body .callout-title { font-weight: 700; margin-bottom: 4px; color: #93c5fd; }
+  .note-body .callout-warning, .note-body .callout-caution {
+    border-left-color: var(--amber);
+    background: rgba(245, 158, 11, 0.08);
+  }
+  .note-body .callout-warning .callout-title { color: #fcd34d; }
+  .note-body .callout-tip {
+    border-left-color: var(--green);
+    background: rgba(16, 185, 129, 0.08);
+  }
+  .note-body .callout-tip .callout-title { color: #6ee7b7; }
+  .note-body a.wikilink {
+    color: #c084fc;
+    font-weight: 600;
+    border-bottom: 1px dashed rgba(192, 132, 252, 0.5);
+  }
+  pre.raw-md {
+    background: #060a14;
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>vresearch Studio</span>
+    <span class="badge" id="versionBadge">v0.1.0</span>
+  </div>
+  <div class="header-right">
+    <div id="providerPills" style="display:flex; gap:6px;"></div>
+    <button class="primary" onclick="showLauncher()">+ New Research Run</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="aside-section">
+      <div class="aside-title">
+        <span>Batches & Playlists</span>
+        <button style="padding:2px 7px; font-size:11px;" onclick="refreshAll()">Refresh</button>
+      </div>
+      <div id="batchList" style="max-height:170px; overflow-y:auto;"></div>
+    </div>
+
+    <div class="aside-section" style="border-bottom:none; padding-bottom:6px;">
+      <div class="aside-title"><span>Obsidian Vault</span></div>
+      <div class="tabs" id="vaultTabs">
+        <div class="tab active" data-tab="playlists">Reports</div>
+        <div class="tab" data-tab="topics">Topics</div>
+        <div class="tab" data-tab="tools">Tools</div>
+        <div class="tab" data-tab="videos">Videos</div>
+        <div class="tab" data-tab="pdfs">PDFs</div>
+      </div>
+      <input type="text" id="vaultSearch" placeholder="Filter notes..." oninput="renderVaultList()" />
+    </div>
+
+    <div class="list-scroll" id="vaultList"></div>
+  </aside>
+
+  <main>
+    <!-- View 1: Launcher & Live SSE Progress -->
+    <section id="viewLauncher">
+      <div class="card">
+        <h2 style="margin-top:0;">Launch YouTube Research Pipeline</h2>
+        <div class="grid-2">
+          <div>
+            <label class="field">Batch / Playlist Name</label>
+            <input type="text" id="runBatchName" placeholder="e.g. ai_automation_2026" value="research_batch" />
+          </div>
+          <div>
+            <label class="field">Pipeline Mode</label>
+            <select id="runMode">
+              <option value="run">Full Pipeline (Ingest + Analyze + Synthesize)</option>
+              <option value="ingest">Ingest Captions / STT Only</option>
+              <option value="analyze">Analyze Pending Videos</option>
+              <option value="synthesize">Synthesize & Sync Obsidian Vault</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label class="field">YouTube Playlist URL(s) or Video URL(s) (one per line)</label>
+          <textarea id="runSources" rows="4" placeholder="https://www.youtube.com/playlist?list=...&#10;https://www.youtube.com/watch?v=..."></textarea>
+        </div>
+        <div class="checkboxes">
+          <label><input type="checkbox" id="optPdf" checked /> Export PDFs</label>
+          <label><input type="checkbox" id="optSkipSynth" /> Skip Pass 2 Synthesis</label>
+          <label><input type="checkbox" id="optAllVault" /> Synthesize Entire Vault</label>
+          <label><input type="checkbox" id="optForce" /> Force Reprocess</label>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button class="primary" id="btnStartRun" onclick="startPipelineRun()">Start Pipeline</button>
+          <span id="jobStatusText" style="font-size:13px; color:var(--muted);"></span>
+        </div>
+      </div>
+
+      <div class="card" id="liveLogCard">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <strong>Live Execution Stream</strong>
+          <span id="liveJobBadge" class="status-chip status-discovered">Idle</span>
+        </div>
+        <div class="log-box" id="liveLogBox">
+          <div class="log-line info">Ready. Enter a YouTube playlist or video URL above to begin.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 2: Batch Inspector -->
+    <section id="viewBatch" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <h2 id="batchHeading" style="margin:0;">Batch</h2>
+        <div style="display:flex; gap:8px;">
+          <button onclick="triggerBatchAction('analyze')">Analyze Pending</button>
+          <button class="primary" onclick="triggerBatchAction('synthesize')">Synthesize + Sync Vault</button>
+        </div>
+      </div>
+      <div class="stats-row" id="batchStats"></div>
+      <div class="card" style="padding:0; overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Video ID</th>
+              <th>Title</th>
+              <th>Status</th>
+              <th>Transcript</th>
+              <th>Notes / Error</th>
+            </tr>
+          </thead>
+          <tbody id="batchVideosBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- View 3: Obsidian Note Reader -->
+    <section id="viewNote" class="hidden">
+      <div class="card">
+        <div class="note-toolbar">
+          <div>
+            <div id="notePathLabel" style="font-size:11px; color:var(--muted);"></div>
+            <strong id="noteTitleLabel" style="font-size:16px;"></strong>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="noteReviewSelect" style="width:auto;" onchange="saveReviewStatus()">
+              <option value="unreviewed">unreviewed</option>
+              <option value="reviewing">reviewing</option>
+              <option value="actioned">actioned</option>
+              <option value="archived">archived</option>
+            </select>
+            <button onclick="toggleRawMarkdown()">Raw Markdown</button>
+          </div>
+        </div>
+        <div id="noteHtmlContainer" class="note-body"></div>
+        <pre id="noteRawContainer" class="raw-md hidden"></pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const state = {
+  vault: { playlists: [], topics: [], tools: [], videos: [], pdfs: [] },
+  batches: [],
+  activeTab: "playlists",
+  activeBatch: null,
+  activeNotePath: null,
+  showRaw: false,
+  eventSource: null,
+};
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function showView(viewId) {
+  ["viewLauncher", "viewBatch", "viewNote"].forEach(id => {
+    document.getElementById(id).classList.toggle("hidden", id !== viewId);
+  });
+}
+
+function showLauncher() { showView("viewLauncher"); }
+
+async function loadHealth() {
+  const res = await fetch("/api/health");
+  const data = await res.json();
+  document.getElementById("versionBadge").textContent = "v" + data.version;
+  const pills = document.getElementById("providerPills");
+  pills.innerHTML = Object.entries(data.providers_configured)
+    .map(([k, on]) => `<span class="pill ${on ? "on" : ""}">${esc(k)}: ${on ? "ready" : "unset"}</span>`)
+    .join("");
+}
+
+async function loadBatches() {
+  const res = await fetch("/api/batches");
+  state.batches = await res.json();
+  const el = document.getElementById("batchList");
+  if (!state.batches.length) {
+    el.innerHTML = `<div style="font-size:12px; color:var(--muted);">No batches yet.</div>`;
+    return;
+  }
+  el.innerHTML = state.batches.map(b => `
+    <div class="nav-item ${state.activeBatch === b.name ? "active" : ""}" onclick="openBatch('${esc(b.name)}')">
+      <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(b.name)}</span>
+      <span class="sub">${b.analyzed_videos || 0}/${b.total_videos || 0}</span>
+    </div>
+  `).join("");
+}
+
+async function loadVault() {
+  const res = await fetch("/api/vault/overview");
+  state.vault = await res.json();
+  renderVaultList();
+}
+
+function renderVaultList() {
+  const query = (document.getElementById("vaultSearch").value || "").toLowerCase();
+  const items = state.vault[state.activeTab] || [];
+  const filtered = items.filter(it => (it.title || it.name || "").toLowerCase().includes(query));
+  const el = document.getElementById("vaultList");
+  if (!filtered.length) {
+    el.innerHTML = `<div style="font-size:12px; color:var(--muted); padding:8px;">No items in this section.</div>`;
+    return;
+  }
+  if (state.activeTab === "pdfs") {
+    el.innerHTML = filtered.map(it => `
+      <a class="nav-item" style="color:inherit; text-decoration:none;" href="/api/pdfs/download?path=${encodeURIComponent(it.rel_path)}" target="_blank">
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(it.name)}.pdf</span>
+        <span class="sub">PDF</span>
+      </a>
+    `).join("");
+    return;
+  }
+  el.innerHTML = filtered.map(it => {
+    const label = it.title || it.name;
+    const sub = it.review_status ? `${it.review_status}` : "";
+    return `
+      <div class="nav-item ${state.activeNotePath === it.rel_path ? "active" : ""}" onclick="openNote('${esc(it.rel_path)}')">
+        <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${esc(label)}">${esc(label)}</span>
+        ${sub ? `<span class="sub">${esc(sub)}</span>` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+document.getElementById("vaultTabs").addEventListener("click", (e) => {
+  const tab = e.target.closest(".tab");
+  if (!tab) return;
+  document.querySelectorAll("#vaultTabs .tab").forEach(t => t.classList.remove("active"));
+  tab.classList.add("active");
+  state.activeTab = tab.dataset.tab;
+  renderVaultList();
+});
+
+async function openBatch(name) {
+  state.activeBatch = name;
+  await loadBatches();
+  const res = await fetch(`/api/batches/${encodeURIComponent(name)}`);
+  const data = await res.json();
+  showView("viewBatch");
+  document.getElementById("batchHeading").textContent = `Batch: ${name}`;
+  const c = data.counts || {};
+  document.getElementById("batchStats").innerHTML = `
+    <div class="stat-box"><div class="stat-label">Total</div><div class="stat-val">${c.total || 0}</div></div>
+    <div class="stat-box"><div class="stat-label">Analyzed</div><div class="stat-val" style="color:var(--green)">${c.analyzed || 0}</div></div>
+    <div class="stat-box"><div class="stat-label">Transcribed</div><div class="stat-val" style="color:var(--accent)">${c.transcribed || 0}</div></div>
+    <div class="stat-box"><div class="stat-label">Failed</div><div class="stat-val" style="color:var(--red)">${c.failed || 0}</div></div>
+  `;
+  const tbody = document.getElementById("batchVideosBody");
+  tbody.innerHTML = (data.videos || []).map(v => `
+    <tr>
+      <td>${v.position}</td>
+      <td><a href="${esc(v.url)}" target="_blank" style="color:#60a5fa;">${esc(v.video_id)}</a></td>
+      <td>${esc(v.title || "-")}</td>
+      <td><span class="status-chip status-${esc(v.status)}">${esc(v.status)}</span></td>
+      <td>${esc(v.transcript_source || "-")}</td>
+      <td style="color:${v.error_message ? "var(--red)" : "var(--muted)"}; font-size:12px;">${esc(v.error_message || "")}</td>
+    </tr>
+  `).join("");
+}
+
+async function openNote(relPath) {
+  const res = await fetch(`/api/vault/note?path=${encodeURIComponent(relPath)}`);
+  if (!res.ok) return;
+  const data = await res.json();
+  state.activeNotePath = data.rel_path;
+  state.showRaw = false;
+  showView("viewNote");
+  document.getElementById("notePathLabel").textContent = data.rel_path;
+  document.getElementById("noteTitleLabel").textContent = data.frontmatter?.title || data.stem;
+  const revSel = document.getElementById("noteReviewSelect");
+  if (data.frontmatter?.type === "youtube-video") {
+    revSel.classList.remove("hidden");
+    revSel.value = data.frontmatter.review_status || "unreviewed";
+  } else {
+    revSel.classList.add("hidden");
+  }
+  const htmlEl = document.getElementById("noteHtmlContainer");
+  htmlEl.innerHTML = data.html;
+  htmlEl.querySelectorAll("a[href^='http']").forEach(a => a.setAttribute("target", "_blank"));
+  htmlEl.querySelectorAll("a.wikilink").forEach(a => {
+    a.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      navigateByWikilink(a.dataset.wikilink);
+    });
+  });
+  document.getElementById("noteRawContainer").textContent = data.markdown;
+  document.getElementById("noteRawContainer").classList.add("hidden");
+  htmlEl.classList.remove("hidden");
+  renderVaultList();
+}
+
+function navigateByWikilink(target) {
+  const all = [
+    ...state.vault.playlists,
+    ...state.vault.topics,
+    ...state.vault.tools,
+    ...state.vault.videos,
+  ];
+  const hit = all.find(it => it.name === target || it.rel_path.endsWith(`/${target}.md`));
+  if (hit) openNote(hit.rel_path);
+}
+
+function toggleRawMarkdown() {
+  state.showRaw = !state.showRaw;
+  document.getElementById("noteHtmlContainer").classList.toggle("hidden", state.showRaw);
+  document.getElementById("noteRawContainer").classList.toggle("hidden", !state.showRaw);
+}
+
+async function saveReviewStatus() {
+  if (!state.activeNotePath) return;
+  const status = document.getElementById("noteReviewSelect").value;
+  await fetch("/api/vault/note/review", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rel_path: state.activeNotePath, review_status: status }),
+  });
+  await loadVault();
+}
+
+function appendLog(msg, level = "info") {
+  const box = document.getElementById("liveLogBox");
+  const div = document.createElement("div");
+  div.className = `log-line ${level}`;
+  div.textContent = msg;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function startPipelineRun() {
+  const batchName = document.getElementById("runBatchName").value.trim() || "research_batch";
+  const mode = document.getElementById("runMode").value;
+  const sources = document.getElementById("runSources").value
+    .split(/\r?\n/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  await launchJob({
+    batch_name: batchName,
+    mode,
+    sources,
+    export_pdf: document.getElementById("optPdf").checked,
+    skip_synthesis: document.getElementById("optSkipSynth").checked,
+    all_vault: document.getElementById("optAllVault").checked,
+    force: document.getElementById("optForce").checked,
+  });
+}
+
+async function triggerBatchAction(mode) {
+  if (!state.activeBatch) return;
+  showLauncher();
+  await launchJob({
+    batch_name: state.activeBatch,
+    mode,
+    sources: [],
+    export_pdf: true,
+    skip_synthesis: false,
+    all_vault: false,
+    force: false,
+  });
+}
+
+async function launchJob(payload) {
+  if (state.eventSource) {
+    state.eventSource.close();
+    state.eventSource = null;
+  }
+  document.getElementById("liveLogBox").innerHTML = "";
+  const badge = document.getElementById("liveJobBadge");
+  badge.className = "status-chip status-transcribed";
+  badge.textContent = "Running";
+
+  const res = await fetch("/api/runs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const job = await res.json();
+  appendLog(`Job ${job.job_id} started (${payload.mode} on '${payload.batch_name}')...`, "info");
+
+  const es = new EventSource(`/api/jobs/${job.job_id}/events`);
+  state.eventSource = es;
+  es.addEventListener("progress", (ev) => {
+    const d = JSON.parse(ev.data);
+    appendLog(`[${d.stage}] ${d.message}`, d.level || "info");
+  });
+  es.addEventListener("done", async () => {
+    badge.className = "status-chip status-analyzed";
+    badge.textContent = "Completed";
+    appendLog("Pipeline run finished.", "success");
+    es.close();
+    await refreshAll();
+  });
+  es.addEventListener("error", (ev) => {
+    badge.className = "status-chip status-failed";
+    badge.textContent = "Failed";
+    if (ev.data) {
+      const d = JSON.parse(ev.data);
+      appendLog("Error: " + d.error, "error");
+    }
+    es.close();
+    refreshAll();
+  });
+}
+
+async function refreshAll() {
+  await Promise.all([loadHealth(), loadBatches(), loadVault()]);
+}
+
+refreshAll();
+</script>
+</body>
+</html>
